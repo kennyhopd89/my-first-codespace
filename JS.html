@@ -1,0 +1,310 @@
+<script>
+  const CATEGORY_OPTIONS = [
+    'Bôi nhọ',
+    'Tin giả',
+    'Khiếu nại',
+    'Sản phẩm',
+    'Cạnh tranh',
+    'Chính sách',
+    'Khác'
+  ];
+
+  const STATUS_OPTIONS = ['Open', 'In Progress', 'Resolved', 'Closed'];
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const page = document.body.dataset.page;
+    if (page === 'input') {
+      initInputPage();
+    } else if (page === 'dashboard') {
+      initDashboardPage();
+    } else if (page === 'caseDetail') {
+      initCaseDetailPage();
+    }
+  });
+
+  function populateCategorySelect(selectEl, selectedValue) {
+    if (!selectEl) return;
+    selectEl.innerHTML = '<option value="">Select category</option>';
+    CATEGORY_OPTIONS.forEach(function (category) {
+      const option = document.createElement('option');
+      option.value = category;
+      option.textContent = category;
+      if (selectedValue && selectedValue === category) {
+        option.selected = true;
+      }
+      selectEl.appendChild(option);
+    });
+  }
+
+  function setStatusMessage(element, message, type) {
+    if (!element) return;
+    element.textContent = message || '';
+    element.classList.remove('success', 'error');
+    if (type === 'success') {
+      element.classList.add('success');
+    } else if (type === 'error') {
+      element.classList.add('error');
+    }
+  }
+
+  function initInputPage() {
+    const form = document.getElementById('caseForm');
+    const categorySelect = document.getElementById('category');
+    const statusEl = document.getElementById('formStatus');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    populateCategorySelect(categorySelect);
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      setStatusMessage(statusEl, 'Submitting...', null);
+      submitBtn.disabled = true;
+
+      const payload = {
+        link: form.link.value.trim(),
+        source: form.source.value,
+        severity: form.severity.value,
+        category: form.category.value,
+        reporter: form.reporter.value.trim(),
+        note: form.note.value.trim(),
+        status: 'Open'
+      };
+
+      google.script.run
+        .withSuccessHandler(function (response) {
+          submitBtn.disabled = false;
+          if (response && response.success) {
+            form.reset();
+            populateCategorySelect(categorySelect);
+            setStatusMessage(statusEl, 'Case submitted successfully (ID: ' + response.id + ').', 'success');
+          } else {
+            setStatusMessage(statusEl, 'Failed to submit case.', 'error');
+          }
+        })
+        .withFailureHandler(function (error) {
+          submitBtn.disabled = false;
+          setStatusMessage(statusEl, error && error.message ? error.message : 'Unexpected error.', 'error');
+        })
+        .addCase(payload);
+    });
+  }
+
+  function initDashboardPage() {
+    const severityFilter = document.getElementById('filterSeverity');
+    const statusFilter = document.getElementById('filterStatus');
+    const sourceFilter = document.getElementById('filterSource');
+    const searchInput = document.getElementById('searchInput');
+    const statusEl = document.getElementById('dashboardStatus');
+    const tableBody = document.querySelector('#casesTable tbody');
+    let allCases = [];
+
+    function applyFilters() {
+      const severityValue = severityFilter.value;
+      const statusValue = statusFilter.value;
+      const sourceValue = sourceFilter.value;
+      const searchValue = searchInput.value.trim().toLowerCase();
+
+      const filtered = allCases.filter(function (item) {
+        const matchesSeverity = severityValue ? item.severity === severityValue : true;
+        const matchesStatus = statusValue ? item.status === statusValue : true;
+        const matchesSource = sourceValue ? item.source === sourceValue : true;
+        const matchesSearch = searchValue
+          ? (item.link && item.link.toLowerCase().includes(searchValue)) ||
+            (item.reporter && item.reporter.toLowerCase().includes(searchValue)) ||
+            (item.assignee && item.assignee.toLowerCase().includes(searchValue)) ||
+            (item.category && item.category.toLowerCase().includes(searchValue))
+          : true;
+        return matchesSeverity && matchesStatus && matchesSource && matchesSearch;
+      });
+
+      renderTable(filtered);
+    }
+
+    function renderTable(items) {
+      tableBody.innerHTML = '';
+      if (!items.length) {
+        const emptyRow = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 11;
+        cell.textContent = 'No cases found.';
+        cell.style.textAlign = 'center';
+        emptyRow.appendChild(cell);
+        tableBody.appendChild(emptyRow);
+        return;
+      }
+
+      items.forEach(function (item) {
+        const tr = document.createElement('tr');
+        if (item.severity) {
+          tr.classList.add('severity-' + item.severity.toLowerCase());
+        }
+
+        tr.innerHTML = [
+          '<td>' + item.id + '</td>',
+          '<td><a href="' + (item.link || '#') + '" target="_blank" rel="noopener">' + (item.link || '-') + '</a></td>',
+          '<td>' + (item.source || '-') + '</td>',
+          '<td>' + (item.severity || '-') + '</td>',
+          '<td>' + (item.category || '-') + '</td>',
+          '<td>' + (item.reporter || '-') + '</td>',
+          '<td>' + (item.assignee || '-') + '</td>',
+          '<td>' + (item.status || '-') + '</td>',
+          '<td>' + (item.createdAt || '-') + '</td>',
+          '<td>' + (item.updatedAt || '-') + '</td>'
+        ].join('');
+
+        const actionTd = document.createElement('td');
+        const viewBtn = document.createElement('a');
+        viewBtn.className = 'btn primary';
+        viewBtn.textContent = 'View Details';
+        viewBtn.href = '?page=caseDetail&id=' + encodeURIComponent(item.id);
+        viewBtn.target = '_top';
+        actionTd.appendChild(viewBtn);
+        tr.appendChild(actionTd);
+        tableBody.appendChild(tr);
+      });
+    }
+
+    function loadCases() {
+      setStatusMessage(statusEl, 'Loading cases...', null);
+      google.script.run
+        .withSuccessHandler(function (response) {
+          allCases = Array.isArray(response) ? response : [];
+          setStatusMessage(statusEl, allCases.length + ' case(s) loaded.', 'success');
+          applyFilters();
+        })
+        .withFailureHandler(function (error) {
+          setStatusMessage(statusEl, error && error.message ? error.message : 'Failed to load cases.', 'error');
+        })
+        .getCases();
+    }
+
+    severityFilter.addEventListener('change', applyFilters);
+    statusFilter.addEventListener('change', applyFilters);
+    sourceFilter.addEventListener('change', applyFilters);
+    searchInput.addEventListener('input', applyFilters);
+
+    loadCases();
+  }
+
+  function initCaseDetailPage() {
+    const caseId = document.body.dataset.caseId;
+    const statusMessageEl = document.getElementById('detailStatusMessage');
+    const categorySelect = document.getElementById('detailCategory');
+    const severitySelect = document.getElementById('detailSeverity');
+    const statusSelect = document.getElementById('detailStatus');
+    const saveBtn = document.getElementById('saveCaseBtn');
+    let currentCase = null;
+
+    populateCategorySelect(categorySelect);
+    if (statusSelect) {
+      const existingStatuses = Array.from(statusSelect.options).map(function (opt) { return opt.value; });
+      STATUS_OPTIONS.forEach(function (status) {
+        if (existingStatuses.indexOf(status) === -1) {
+          const option = document.createElement('option');
+          option.value = status;
+          option.textContent = status;
+          statusSelect.appendChild(option);
+        }
+      });
+    }
+
+    if (!caseId) {
+      setStatusMessage(statusMessageEl, 'Missing case ID.', 'error');
+      document.getElementById('caseDetailContent').style.display = 'none';
+      saveBtn.disabled = true;
+      return;
+    }
+
+    function populateDetail(caseData) {
+      currentCase = caseData;
+      document.getElementById('caseTitle').textContent = caseData.id;
+      const linkEl = document.getElementById('detailLink');
+      linkEl.textContent = caseData.link || '-';
+      linkEl.href = caseData.link || '#';
+      document.getElementById('detailSource').textContent = caseData.source || '-';
+      document.getElementById('detailReporter').textContent = caseData.reporter || '-';
+      document.getElementById('detailCreatedAt').textContent = caseData.createdAt || '-';
+      document.getElementById('detailUpdatedAt').textContent = caseData.updatedAt || '-';
+      if (caseData.severity && severitySelect) {
+        const severityExists = Array.from(severitySelect.options).some(function (opt) { return opt.value === caseData.severity; });
+        if (!severityExists) {
+          const option = document.createElement('option');
+          option.value = caseData.severity;
+          option.textContent = caseData.severity;
+          severitySelect.appendChild(option);
+        }
+        severitySelect.value = caseData.severity;
+      }
+      if (caseData.category && categorySelect) {
+        populateCategorySelect(categorySelect, caseData.category);
+        categorySelect.value = caseData.category;
+      }
+      document.getElementById('detailAssignee').value = caseData.assignee || '';
+      if (caseData.status && statusSelect) {
+        if (!Array.from(statusSelect.options).some(function (opt) { return opt.value === caseData.status; })) {
+          const option = document.createElement('option');
+          option.value = caseData.status;
+          option.textContent = caseData.status;
+          statusSelect.appendChild(option);
+        }
+        statusSelect.value = caseData.status;
+      }
+      document.getElementById('detailNote').value = caseData.note || '';
+    }
+
+    function fetchCase() {
+      setStatusMessage(statusMessageEl, 'Loading case details...', null);
+      google.script.run
+        .withSuccessHandler(function (response) {
+          if (!response) {
+            setStatusMessage(statusMessageEl, 'Case not found.', 'error');
+            document.getElementById('caseDetailContent').style.display = 'none';
+            saveBtn.disabled = true;
+            return;
+          }
+          populateDetail(response);
+          setStatusMessage(statusMessageEl, '', null);
+        })
+        .withFailureHandler(function (error) {
+          setStatusMessage(statusMessageEl, error && error.message ? error.message : 'Failed to load case.', 'error');
+          document.getElementById('caseDetailContent').style.display = 'none';
+          saveBtn.disabled = true;
+        })
+        .getCaseById(caseId);
+    }
+
+    saveBtn.addEventListener('click', function () {
+      if (!currentCase) {
+        return;
+      }
+      setStatusMessage(statusMessageEl, 'Saving changes...', null);
+      saveBtn.disabled = true;
+
+      const updatePayload = {
+        id: currentCase.id,
+        severity: severitySelect.value,
+        category: categorySelect.value,
+        assignee: document.getElementById('detailAssignee').value.trim(),
+        status: statusSelect.value,
+        note: document.getElementById('detailNote').value.trim()
+      };
+
+      google.script.run
+        .withSuccessHandler(function (response) {
+          saveBtn.disabled = false;
+          if (response && response.success) {
+            populateDetail(response.case);
+            setStatusMessage(statusMessageEl, 'Case updated successfully.', 'success');
+          } else {
+            setStatusMessage(statusMessageEl, 'Failed to update case.', 'error');
+          }
+        })
+        .withFailureHandler(function (error) {
+          saveBtn.disabled = false;
+          setStatusMessage(statusMessageEl, error && error.message ? error.message : 'Failed to update case.', 'error');
+        })
+        .updateCase(updatePayload);
+    });
+
+    fetchCase();
+  }
+</script>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Social Monitoring - Input</title>
+    <?!= include('CSS'); ?>
+  </head>
+  <body data-page="input">
+    <header class="app-header">
+      <h1>Social Monitoring - Input Case</h1>
+      <nav>
+        <a href="?page=input" class="active">Input</a>
+        <a href="?page=dashboard">Dashboard</a>
+      </nav>
+      <div class="user-info">Signed in as <?= userEmail ?></div>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <h2>Report a Negative Link</h2>
+        <form id="caseForm">
+          <div class="form-group">
+            <label for="link">Link</label>
+            <input type="url" id="link" name="link" placeholder="https://" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="source">Source</label>
+              <select id="source" name="source" required>
+                <option value="">Select source</option>
+                <option value="FB">FB</option>
+                <option value="TikTok">TikTok</option>
+                <option value="Group">Group</option>
+                <option value="Trang Tin">Trang Tin</option>
+                <option value="YouTube">YouTube</option>
+                <option value="Khác">Khác</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="severity">Severity</label>
+              <select id="severity" name="severity" required>
+                <option value="">Select severity</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="category">Category</label>
+              <select id="category" name="category" required>
+                <option value="">Select category</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="reporter">Reporter</label>
+              <input type="text" id="reporter" name="reporter" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="note">Note</label>
+            <textarea id="note" name="note" rows="3" placeholder="Additional context..."></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn primary">Submit Case</button>
+            <span id="formStatus" class="status-message"></span>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <script>
+      var CURRENT_USER = "<?= userEmail ?>";
+      var PAGE_QUERY = <?!= JSON.stringify(query || {}) ?>;
+    </script>
+    <?!= include('JS'); ?>
+  </body>
+</html>

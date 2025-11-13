@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Social Monitoring - Case Detail</title>
+    <?!= include('CSS'); ?>
+  </head>
+  <body data-page="caseDetail" data-case-id="<?= query.id || '' ?>">
+    <header class="app-header">
+      <h1>Case Detail</h1>
+      <nav>
+        <a href="?page=input">Input</a>
+        <a href="?page=dashboard">Dashboard</a>
+      </nav>
+      <div class="user-info">Signed in as <?= userEmail ?></div>
+    </header>
+
+    <main class="container">
+      <section class="card" id="caseDetailCard">
+        <div class="detail-header">
+          <h2 id="caseTitle">Loading...</h2>
+          <div class="timestamps">
+            <div>Created: <span id="detailCreatedAt">-</span></div>
+            <div>Updated: <span id="detailUpdatedAt">-</span></div>
+          </div>
+        </div>
+        <div id="caseDetailContent" class="detail-grid">
+          <div class="detail-group full-width">
+            <label>Link</label>
+            <a id="detailLink" href="#" target="_blank" rel="noopener">-</a>
+          </div>
+
+          <div class="detail-group">
+            <label>Source</label>
+            <span id="detailSource">-</span>
+          </div>
+
+          <div class="detail-group">
+            <label>Reporter</label>
+            <span id="detailReporter">-</span>
+          </div>
+
+          <div class="detail-group">
+            <label for="detailSeverity">Severity</label>
+            <select id="detailSeverity">
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+
+          <div class="detail-group">
+            <label for="detailCategory">Category</label>
+            <select id="detailCategory"></select>
+          </div>
+
+          <div class="detail-group">
+            <label for="detailAssignee">Assignee</label>
+            <input type="text" id="detailAssignee" placeholder="Assign to...">
+          </div>
+
+          <div class="detail-group">
+            <label for="detailStatus">Status</label>
+            <select id="detailStatus">
+              <option value="Open">Open</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+
+          <div class="detail-group full-width">
+            <label for="detailNote">Note</label>
+            <textarea id="detailNote" rows="4"></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <a href="?page=dashboard" class="btn">Back to Dashboard</a>
+          <button id="saveCaseBtn" class="btn primary">Save Changes</button>
+          <span id="detailStatusMessage" class="status-message"></span>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      var CURRENT_USER = "<?= userEmail ?>";
+      var PAGE_QUERY = <?!= JSON.stringify(query || {}) ?>;
+    </script>
+    <?!= include('JS'); ?>
+  </body>
+</html>
