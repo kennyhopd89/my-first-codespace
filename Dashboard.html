@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Social Monitoring - Dashboard</title>
+    <?!= include('CSS'); ?>
+  </head>
+  <body data-page="dashboard">
+    <header class="app-header">
+      <h1>Social Monitoring - Dashboard</h1>
+      <nav>
+        <a href="?page=input">Input</a>
+        <a href="?page=dashboard" class="active">Dashboard</a>
+      </nav>
+      <div class="user-info">Signed in as <?= userEmail ?></div>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <h2>Cases Overview</h2>
+        <div class="filters">
+          <div class="filter-group">
+            <label for="filterSeverity">Severity</label>
+            <select id="filterSeverity">
+              <option value="">All</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filterStatus">Status</label>
+            <select id="filterStatus">
+              <option value="">All</option>
+              <option value="Open">Open</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filterSource">Source</label>
+            <select id="filterSource">
+              <option value="">All</option>
+              <option value="FB">FB</option>
+              <option value="TikTok">TikTok</option>
+              <option value="Group">Group</option>
+              <option value="Trang Tin">Trang Tin</option>
+              <option value="YouTube">YouTube</option>
+              <option value="Khác">Khác</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="searchInput">Search</label>
+            <input type="text" id="searchInput" placeholder="Search link, reporter, assignee...">
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table id="casesTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Link</th>
+                <th>Source</th>
+                <th>Severity</th>
+                <th>Category</th>
+                <th>Reporter</th>
+                <th>Assignee</th>
+                <th>Status</th>
+                <th>Created At</th>
+                <th>Updated At</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="dashboardStatus" class="status-message"></div>
+      </section>
+    </main>
+
+    <script>
+      var CURRENT_USER = "<?= userEmail ?>";
+      var PAGE_QUERY = <?!= JSON.stringify(query || {}) ?>;
+    </script>
+    <?!= include('JS'); ?>
+  </body>
+</html>
